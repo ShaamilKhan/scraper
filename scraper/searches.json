@@ -1,0 +1,32 @@
+{
+  "_about": "Every term is searched in every location, on every site. 12 terms x 6 places x 3 sites is about 200 requests, so keep the lists short. Edit freely.",
+  "sites": ["indeed", "linkedin", "glassdoor"],
+  "results_per_search": 25,
+  "hours_old": 336,
+  "pause_seconds": 1.5,
+  "locations": [
+    { "location": "Chennai", "linkedin": "Chennai, Tamil Nadu, India", "country": "india" },
+    { "location": "Bengaluru", "linkedin": "Bengaluru, Karnataka, India", "country": "india" },
+    { "location": "Hyderabad", "linkedin": "Hyderabad, Telangana, India", "country": "india" },
+    { "location": "Mumbai", "linkedin": "Mumbai, Maharashtra, India", "country": "india" },
+    { "location": "Pune", "linkedin": "Pune, Maharashtra, India", "country": "india" },
+    { "location": "Gurugram", "linkedin": "Gurugram, Haryana, India", "country": "india" }
+  ],
+  "terms": [
+    "software engineer",
+    "data analyst",
+    "UI UX designer",
+    "graphic designer",
+    "2D artist",
+    "3D artist",
+    "game developer",
+    "accountant",
+    "digital marketing",
+    "customer support",
+    "sales executive",
+    "HR recruiter"
+  ],
+  "remote": [
+    { "term": "software engineer", "location": "India", "country": "india" }
+  ]
+}

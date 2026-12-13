@@ -1,0 +1,76 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  # Refresh the LinkedIn / Indeed / Glassdoor snapshot twice a day.
+  schedule:
+    - cron: '17 5,17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scraper/requirements.txt
+
+      # Start from the freshest snapshot we have: the one committed to the repo (for example from
+      # running the scraper on your own computer) or the one already live. A blocked scrape then
+      # ships the last good results instead of none.
+      - name: Pick the freshest snapshot
+        run: |
+          mkdir -p public/data
+          if curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/jobs.json" -o /tmp/live.json; then
+            live=$(jq -r '.generatedAt // ""' /tmp/live.json 2>/dev/null || true)
+            here=$(jq -r '.generatedAt // ""' public/data/jobs.json 2>/dev/null || true)
+            if [ -z "$here" ] || [[ "$live" > "$here" ]]; then cp /tmp/live.json public/data/jobs.json; fi
+          fi
+
+      - name: Scrape job boards
+        run: |
+          pip install -r scraper/requirements.txt
+          python scraper/scrape_boards.py
+        env:
+          # Optional. LinkedIn and sometimes Indeed block GitHub's servers; a proxy fixes that.
+          SCRAPER_PROXIES: ${{ secrets.SCRAPER_PROXIES }}
+        # A failed scrape must not block a deploy of the app itself.
+        continue-on-error: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx vite build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

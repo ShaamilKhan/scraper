@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+__pycache__/
+.venv/
+.env
+.env.*
+.claude/
+graphify-out/
+# Tooling folder that appeared in the workspace (not created by this project)
+.github/modernize/
