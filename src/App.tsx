@@ -5,7 +5,7 @@ import { EMPTY_PROFILE, type Profile } from './resume/model';
 import type { Board } from './sources/ats';
 import { boardKey } from './sources/registry';
 import { useStored } from './store';
-import { Icon } from './ui/Icon';
+import { Icon, type IconName } from './ui/Icon';
 import { useFeed } from './useFeed';
 import { JobsPage } from './pages/Jobs';
 import { StudiosPage } from './pages/Studios';
@@ -13,8 +13,9 @@ import { TrackerPage } from './pages/Tracker';
 import { ResumePage } from './pages/Resume';
 
 export type Page = 'jobs' | 'studios' | 'tracker' | 'resume';
-const PAGES: { id: Page; label: string }[] = [
-  { id: 'jobs', label: 'Jobs' }, { id: 'studios', label: 'Studios' }, { id: 'tracker', label: 'Tracker' }, { id: 'resume', label: 'Resume' },
+const PAGES: { id: Page; label: string; icon: IconName }[] = [
+  { id: 'jobs', label: 'Jobs', icon: 'briefcase' }, { id: 'studios', label: 'Studios', icon: 'building' },
+  { id: 'tracker', label: 'Tracker', icon: 'board' }, { id: 'resume', label: 'Resume', icon: 'doc' },
 ];
 
 const fromHash = (): Page => {
@@ -44,6 +45,12 @@ export function App() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+
+  // The tab title names the page, so a screen reader and the history list say where you are.
+  useEffect(() => {
+    const label = PAGES.find((p) => p.id === page)?.label ?? 'Jobs';
+    document.title = `${label} · Scraper`;
+  }, [page]);
 
   // Messages carry a Dismiss button, so the timer is only a fallback and is deliberately long.
   useEffect(() => {
@@ -77,25 +84,29 @@ export function App() {
   }, [setCustom, setToast]);
   const removeBoard = useCallback((b: Board) => setCustom((cur) => cur.filter((x) => boardKey(x) !== boardKey(b))), [setCustom]);
 
+  // The same four destinations appear in the header on wide screens and in a bar under the thumb on phones.
+  // CSS shows one of the two; the hidden one is display:none, so a screen reader only ever finds one.
+  const navItems = PAGES.map((p) => (
+    <button key={p.id} aria-current={page === p.id ? 'page' : undefined} onClick={() => go(p.id)}>
+      <Icon name={p.icon} />
+      <span className="nav-label">{p.label}</span>
+      {p.id === 'tracker' && tracked.length > 0 && <span className="count num" aria-label={`${tracked.length} saved`}>{tracked.length}</span>}
+    </button>
+  ));
+
   return (
     <div className="shell">
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <header className="header">
         <a className="brand" href="#/jobs" aria-label="Scraper, home"><span className="brand-mark"><Icon name="search" /></span><span className="brand-name">Scraper</span></a>
-        <nav className="nav" aria-label="Main">
-          {PAGES.map((p) => (
-            <button key={p.id} aria-current={page === p.id ? 'page' : undefined} onClick={() => go(p.id)}>
-              {p.label}
-              {p.id === 'tracker' && tracked.length > 0 && <span className="count num">{tracked.length}</span>}
-            </button>
-          ))}
-        </nav>
+        <nav className="nav" aria-label="Main">{navItems}</nav>
         <div className="header-end">
           <span className="t-meta num">
             {feed.jobs.length ? `${feed.jobs.length.toLocaleString()} postings loaded` : 'Loading sources…'}
           </span>
         </div>
       </header>
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         {page === 'jobs' && (
           <JobsPage feed={feed} query={query} setQuery={setQuery} savedIds={savedIds} onSave={toggleSave} onTailor={tailorFor} profile={profile} />
         )}
@@ -103,6 +114,7 @@ export function App() {
         {page === 'tracker' && <TrackerPage tracked={tracked} setTracked={setTracked} onRemove={removeTracked} onTailor={tailorFor} go={go} />}
         {page === 'resume' && <ResumePage profile={profile} setProfile={setProfile} tracked={tracked} job={tailorJob} setJob={setTailorJob} notify={(m) => setToast(m)} />}
       </main>
+      <nav className="tabbar" aria-label="Main">{navItems}</nav>
       {toast && (
         <div className="toast" role="status">
           <span>{toast.text}</span>

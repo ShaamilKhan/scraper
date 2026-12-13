@@ -16,7 +16,8 @@ export const GROUP_LABEL: Record<string, string> = {
   remoteok: 'Remote OK', jobicy: 'Jobicy', arbeitnow: 'Arbeitnow',
 };
 const SITE_LABEL: Record<string, string> = {
-  linkedin: 'LinkedIn', indeed: 'Indeed', glassdoor: 'Glassdoor', zip_recruiter: 'ZipRecruiter', google: 'Google Jobs',
+  linkedin: 'LinkedIn', indeed: 'Indeed', glassdoor: 'Glassdoor', naukri: 'Naukri', zip_recruiter: 'ZipRecruiter', google: 'Google Jobs',
   greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters',
+  remoteok: 'Remote OK', remotive: 'Remotive', jobicy: 'Jobicy', arbeitnow: 'Arbeitnow',
 };
 export const siteLabel = (s: string) => SITE_LABEL[s] ?? s.charAt(0).toUpperCase() + s.slice(1);

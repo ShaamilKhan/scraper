@@ -30,6 +30,7 @@ export function ResumePage({ profile, setProfile, tracked, job, setJob, notify }
   const [pasteText, setPasteText] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<Tab>('resume');
+  const [pane, setPane] = useState<'edit' | 'preview'>('edit');
 
   const target = job;
   const clean = useMemo(() => cleanProfile(profile), [profile]);
@@ -102,7 +103,15 @@ export function ResumePage({ profile, setProfile, tracked, job, setJob, notify }
         </div>
       </div>
 
-      <div className="split">
+      {/* On a phone the form and the preview do not fit side by side, so a switch shows one at a time. */}
+      <div className="seg pane-switch" role="group" aria-label="Show">
+        <button aria-pressed={pane === 'edit'} onClick={() => setPane('edit')}>Edit details</button>
+        <button aria-pressed={pane === 'preview'} onClick={() => { setPane('preview'); window.scrollTo({ top: 0 }); }}>
+          Resume &amp; checks{attention > 0 && ready && <span className="seg-badge num" aria-label={`${attention} to review`}>{attention}</span>}
+        </button>
+      </div>
+
+      <div className="split" data-pane={pane}>
         <div className="stack-lg">
           <section className="panel panel-pad stack" aria-labelledby="target-h">
             <h2 id="target-h" className="t-sub">1. Pick the job</h2>

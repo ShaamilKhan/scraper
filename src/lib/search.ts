@@ -106,7 +106,7 @@ export function rank(jobs: Job[], q: SearchQuery, now = Date.now()): Job[] {
  */
 const SOURCE_PRIORITY: Record<string, number> = {
   greenhouse: 0, lever: 0, ashby: 0, smartrecruiters: 0,
-  linkedin: 2, indeed: 2, glassdoor: 2, zip_recruiter: 2, google: 2,
+  linkedin: 2, indeed: 2, glassdoor: 2, naukri: 2, zip_recruiter: 2, google: 2,
 };
 
 export function dedupe(jobs: Job[]): Job[] {

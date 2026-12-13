@@ -38,7 +38,7 @@ export function TrackerPage({ tracked, setTracked, onRemove, onTailor, go }: {
         {STAGES.map((s) => {
           const items = tracked.filter((t) => t.stage === s.id);
           return (
-            <section key={s.id} className="col" aria-label={s.label}>
+            <section key={s.id} className="col" data-empty={items.length === 0} aria-label={s.label}>
               <div className="col-head"><span className="t-sub">{s.label}</span><span className="t-meta num">{items.length}</span></div>
               {items.map((t) => {
                 const url = safeUrl(t.job.url);

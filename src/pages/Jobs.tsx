@@ -13,6 +13,8 @@ import { safeUrl } from '../lib/text';
 import { Icon } from '../ui/Icon';
 import { Avatar } from '../ui/Avatar';
 import { Highlight } from '../ui/Highlight';
+import { useMedia } from '../lib/useMedia';
+import { useBackLayer } from '../lib/useBackLayer';
 
 const DIRECT = new Set(['greenhouse', 'lever', 'ashby', 'smartrecruiters']);
 
@@ -48,6 +50,7 @@ export function JobsPage({ feed, query, setQuery, savedIds, onSave, onTailor, pr
   const [limit, setLimit] = useState(40);
   const filterBtn = useRef<HTMLButtonElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
+  const drawerEl = useRef<HTMLElement>(null);
 
   // Typing updates the query after a short pause; the list never re-filters on every keystroke.
   useEffect(() => {
@@ -58,14 +61,59 @@ export function JobsPage({ feed, query, setQuery, savedIds, onSave, onTailor, pr
   useEffect(() => { feed.refreshQuery(query.text); }, [query.text, feed]);
   useEffect(() => { setLimit(40); }, [query]);
 
-  // The filters drawer: Escape closes it, focus moves in on open and back to its button on close.
+  // The filters drawer is a modal: focus moves in when it opens, Tab and Shift+Tab wrap inside it,
+  // Escape closes it, and focus returns to the Filters button. The page behind is inert meanwhile.
   useEffect(() => {
     if (!drawer) return;
     closeBtn.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDrawer(false); filterBtn.current?.focus(); } };
+    const focusable = () => [...(drawerEl.current?.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? [])]
+      .filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setDrawer(false); filterBtn.current?.focus(); return; }
+      if (e.key !== 'Tab') return;
+      const items = focusable();
+      const first = items[0], last = items[items.length - 1];
+      if (!first || !last) return;
+      const here = document.activeElement;
+      if (!drawerEl.current?.contains(here)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && here === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && here === last) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const behind = document.querySelectorAll<HTMLElement>('.header, .tabbar, .jobs-page > :not(.drawer):not(.scrim)');
+    behind.forEach((el) => el.setAttribute('inert', ''));
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      behind.forEach((el) => el.removeAttribute('inert'));
+      filterBtn.current?.focus(); // only possible once the page is no longer inert
+    };
   }, [drawer]);
+
+  // On a phone the filters are a bottom sheet: dragging its top edge down closes it, like any native sheet.
+  const isSheet = useMedia('(max-width: 640px)');
+  const drag = useRef<{ y: number; dy: number; t: number } | null>(null);
+  const sheetDrag = {
+    down: (e: React.PointerEvent) => {
+      if (!isSheet || (e.target as HTMLElement).closest('button')) return;
+      drag.current = { y: e.clientY, dy: 0, t: e.timeStamp };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      if (drawerEl.current) drawerEl.current.style.transition = 'none';
+    },
+    move: (e: React.PointerEvent) => {
+      const d = drag.current;
+      if (!d || !drawerEl.current) return;
+      d.dy = Math.max(0, e.clientY - d.y);
+      drawerEl.current.style.translate = `0 ${d.dy}px`;
+    },
+    up: (e: React.PointerEvent) => {
+      const d = drag.current; const el = drawerEl.current;
+      drag.current = null;
+      if (!d || !el) return;
+      const fast = d.dy / Math.max(1, e.timeStamp - d.t) > 0.5; // px per ms
+      el.style.transition = ''; el.style.translate = '';
+      if (d.dy > 90 || (fast && d.dy > 24)) setDrawer(false);
+    },
+  };
 
   const deferred = useDeferredValue(query);
   const all = useMemo(() => dedupe(feed.jobs), [feed.jobs]);
@@ -86,7 +134,10 @@ export function JobsPage({ feed, query, setQuery, savedIds, onSave, onTailor, pr
   }, [base, deferred, sort]);
 
   // Until the user picks a job, the detail pane follows the top result. On phones nothing opens until a card is tapped.
-  const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 1081px)').matches;
+  const wide = useMedia('(min-width: 1081px)');
+  // On a phone the detail is a full screen and the Back gesture closes it, like any native app.
+  useBackLayer(showDetail && !wide, () => setShowDetail(false));
+  useBackLayer(drawer, () => setDrawer(false));
   const selected = useMemo(
     () => results.find((j) => j.id === selectedId) ?? (wide ? results[0] ?? null : null),
     [results, selectedId, wide],
@@ -132,16 +183,15 @@ export function JobsPage({ feed, query, setQuery, savedIds, onSave, onTailor, pr
   const pick = (j: Job) => { setSelectedId(j.id); setShowDetail(true); };
 
   const snapshotMissing = feed.reports.snapshot?.status === 'error';
-  const siteCount = (s: string) => feed.snapshot?.bySite[s] ?? 0;
-  const blockedSites = feed.snapshot ? (['linkedin', 'indeed', 'glassdoor'] as const).filter((s) => siteCount(s) === 0) : [];
+    const weak = feed.snapshot ? Object.entries(feed.snapshot.status).filter(([, st]) => st.state !== 'ok').map(([site, st]) => ({ site, ...st })) : [];
 
   return (
     <div className="jobs-page">
       <div className="hero">
         <h1>Find work you can actually apply to</h1>
         <p>
-          Openings from Indeed, Glassdoor, LinkedIn, company career pages and remote job feeds, in one list.
-          Use <code>&quot;exact phrase&quot;</code> to match a phrase and <code>-word</code> to leave one out.
+          Openings from Indeed, Glassdoor, LinkedIn, Naukri, company career pages and remote job feeds, in one list.
+          <span className="hint"> Use <code>&quot;exact phrase&quot;</code> to match a phrase and <code>-word</code> to leave one out.</span>
         </p>
       </div>
 
@@ -210,15 +260,18 @@ export function JobsPage({ feed, query, setQuery, savedIds, onSave, onTailor, pr
       {origins.length > 0 && (
         <div className="sources" aria-label="Where these results come from">
           <span className="t-meta">From</span>
-          {origins.slice(0, 7).map(([name, n]) => <span key={name} className="tag accent num">{name} · {n.toLocaleString()}</span>)}
+          {origins.slice(0, 7).map(([name, n]) => <span key={name} className="tag num">{name} · {n.toLocaleString()}</span>)}
           {feed.snapshot?.generatedAt && <span className="t-meta">Boards updated {formatAge(feed.snapshot.generatedAt).toLowerCase()}</span>}
         </div>
       )}
       {snapshotMissing && (
         <p className="src-note">LinkedIn, Indeed and Glassdoor are read by a scheduled job, and it has not produced a snapshot yet. Run <code>npm run scrape</code> on your computer or trigger the GitHub workflow, then they appear here. The README has the steps.</p>
       )}
-      {!snapshotMissing && blockedSites.length > 0 && (
-        <p className="src-note">{blockedSites.map(siteLabel).join(' and ')} returned nothing in the last scrape; {blockedSites.includes('linkedin') ? 'LinkedIn blocks cloud servers, so it needs a proxy or a run from your own computer. ' : ''}See the README, “Making LinkedIn work”.</p>
+      {!snapshotMissing && weak.length > 0 && (
+        <p className="src-note">
+          {weak.map((w) => `${siteLabel(w.site)} ${w.state === 'blocked' ? 'was blocked' : `answered ${w.searched} of ${w.of} searches`}`).join('; ')} in the last scrape, so its list may be short or older.
+          {weak.some((w) => w.site === 'linkedin') ? ' LinkedIn blocks cloud servers; see the README, “Making LinkedIn work”.' : ''}
+        </p>
       )}
       {failed.length > 0 && (
         <p className="t-meta">{failed.length} {failed.length === 1 ? 'source' : 'sources'} could not load ({failed.slice(0, 2).map((f) => f.label).join(', ')}{failed.length > 2 ? '…' : ''}). The rest are shown.</p>
@@ -266,8 +319,8 @@ export function JobsPage({ feed, query, setQuery, savedIds, onSave, onTailor, pr
       </div>
 
       {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
-      <aside className="drawer" data-open={drawer} role="dialog" aria-label="Filters" aria-modal="true">
-        <div className="drawer-head">
+      <aside ref={drawerEl} className="drawer" data-open={drawer} role="dialog" aria-label="Filters" aria-modal="true" aria-hidden={!drawer}>
+        <div className="drawer-head" onPointerDown={sheetDrag.down} onPointerMove={sheetDrag.move} onPointerUp={sheetDrag.up} onPointerCancel={sheetDrag.up}>
           <h2 className="t-sub">Filters</h2>
           <button ref={closeBtn} className="btn btn-quiet btn-icon" aria-label="Close filters" onClick={() => { setDrawer(false); filterBtn.current?.focus(); }}><Icon name="close" /></button>
         </div>
@@ -357,7 +410,7 @@ function JobCard({ job, current, saved, onPick }: { job: Job; current: boolean; 
         <span className="job-tags">
           {WORK_LABEL[job.workMode] && <span className="tag">{WORK_LABEL[job.workMode]}</span>}
           {stream && <span className="tag">{stream}</span>}
-          {sal && <span className="tag accent num">{sal}</span>}
+          {sal && <span className="tag pay num">{sal}</span>}
           <span className="tag mono" title={DIRECT.has(job.source) ? 'From the company’s own careers page' : undefined}>{DIRECT.has(job.source) ? 'Careers page' : siteLabel(job.source)}</span>
           {age && <span className="job-age">{age}</span>}
         </span>
@@ -405,10 +458,14 @@ function Detail({ job, saved, onSave, onTailor, onBack, profile }: {
           <div className="t-meta">{DIRECT.has(job.source) ? 'Company careers page' : job.origin}{job.department ? ` · ${job.department}` : ''}</div>
         </div>
       </header>
-      <div className="detail-actions">
-        {url && <a className="btn btn-primary" href={url} target="_blank" rel="noopener noreferrer">Apply on {DIRECT.has(job.source) ? 'company site' : job.origin || 'site'}<Icon name="external" /></a>}
-        <button className="btn" onClick={onSave} aria-pressed={saved}><Icon name="bookmark" filled={saved} />{saved ? 'Saved' : 'Save'}</button>
-        <button className="btn" onClick={onTailor}>Tailor my resume</button>
+      <div className="detail-actions dock">
+        {url && (
+          <a className="btn btn-primary" href={url} target="_blank" rel="noopener noreferrer" aria-label={`Apply on ${DIRECT.has(job.source) ? 'company site' : job.origin || 'site'}`}>
+            Apply<span className="lbl-long"> on {DIRECT.has(job.source) ? 'company site' : job.origin || 'site'}</span><Icon name="external" />
+          </a>
+        )}
+        <button className="btn save" onClick={onSave} aria-pressed={saved}><Icon name="bookmark" filled={saved} /><span className="lbl-save">{saved ? 'Saved' : 'Save'}</span></button>
+        <button className="btn" onClick={onTailor} aria-label="Tailor my resume">Tailor<span className="lbl-long"> my resume</span></button>
       </div>
       <dl className="facts">
         {WORK_LABEL[job.workMode] && <div className="fact"><dt>Work mode</dt><dd>{WORK_LABEL[job.workMode]}</dd></div>}

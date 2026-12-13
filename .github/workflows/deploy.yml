@@ -20,6 +20,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      # Each attempt uploads under its own name. "Re-run all jobs" runs the build again inside the
+      # same workflow run, and two artifacts called github-pages make deploy-pages refuse to start.
+      artifact: pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
 
@@ -63,6 +67,7 @@ jobs:
 
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: pages-${{ github.run_attempt }}
           path: dist
 
   deploy:
@@ -74,3 +79,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

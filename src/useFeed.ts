@@ -10,7 +10,8 @@ const PROVIDERS = new Set<AtsProvider>(['greenhouse', 'lever', 'ashby', 'smartre
 const SLUG = /^[A-Za-z0-9._-]{1,80}$/;
 const data = (p: string) => `${import.meta.env.BASE_URL}data/${p}`;
 
-export interface SnapshotInfo { generatedAt: string; searches: string[]; count: number; bySite: Record<string, number> }
+export interface SiteStatus { state: 'ok' | 'partial' | 'blocked'; searched: number; of: number }
+export interface SnapshotInfo { generatedAt: string; searches: string[]; count: number; bySite: Record<string, number>; status: Record<string, SiteStatus> }
 
 function cleanBoards(raw: unknown): Board[] {
   if (!Array.isArray(raw)) return [];
@@ -69,12 +70,16 @@ export function useFeed(customBoards: Board[]) {
     void run('snapshot', 'Job boards snapshot', async () => {
       const res = await fetch(data('jobs.json'));
       if (!res.ok) throw new Error('No snapshot published yet');
-      const body = (await res.json().catch(() => null)) as { generatedAt?: string; searches?: string[]; bySite?: Record<string, number>; jobs?: unknown } | null;
+      const body = (await res.json().catch(() => null)) as { generatedAt?: string; searches?: string[]; bySite?: Record<string, number>; status?: Record<string, Partial<SiteStatus>>; jobs?: unknown } | null;
       if (!body || !Array.isArray(body.jobs)) throw new Error('No snapshot published yet');
       const jobs = cleanJobs(body.jobs);
       const bySite: Record<string, number> = {};
       for (const j of jobs) bySite[j.source] = (bySite[j.source] ?? 0) + 1;
-      setSnapshot({ generatedAt: String(body.generatedAt ?? ''), searches: (body.searches ?? []).map(String), count: jobs.length, bySite });
+      const status: Record<string, SiteStatus> = {};
+      for (const [site, st] of Object.entries(body.status ?? {})) {
+        if (st && (st.state === 'ok' || st.state === 'partial' || st.state === 'blocked')) status[site] = { state: st.state, searched: Number(st.searched) || 0, of: Number(st.of) || 0 };
+      }
+      setSnapshot({ generatedAt: String(body.generatedAt ?? ''), searches: (body.searches ?? []).map(String), count: jobs.length, bySite, status });
       return jobs;
     });
 

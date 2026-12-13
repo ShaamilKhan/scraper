@@ -1,16 +1,50 @@
 {
-  "_about": "Every term is searched in every location, on every site. 12 terms x 6 places x 3 sites is about 200 requests, so keep the lists short. Edit freely.",
-  "sites": ["indeed", "linkedin", "glassdoor"],
+  "_about": "Every term is searched in every location on every site (12 terms x 6 places = 72 searches per site). Sites run side by side; each one is paced and retried on its own. Edit freely.",
+  "sites": [
+    "indeed",
+    "glassdoor",
+    "naukri",
+    "linkedin"
+  ],
   "results_per_search": 25,
   "hours_old": 336,
-  "pause_seconds": 1.5,
+  "pause_seconds": {
+    "indeed": 1.5,
+    "glassdoor": 1.5,
+    "naukri": 5,
+    "linkedin": 20
+  },
   "locations": [
-    { "location": "Chennai", "linkedin": "Chennai, Tamil Nadu, India", "country": "india" },
-    { "location": "Bengaluru", "linkedin": "Bengaluru, Karnataka, India", "country": "india" },
-    { "location": "Hyderabad", "linkedin": "Hyderabad, Telangana, India", "country": "india" },
-    { "location": "Mumbai", "linkedin": "Mumbai, Maharashtra, India", "country": "india" },
-    { "location": "Pune", "linkedin": "Pune, Maharashtra, India", "country": "india" },
-    { "location": "Gurugram", "linkedin": "Gurugram, Haryana, India", "country": "india" }
+    {
+      "location": "Chennai",
+      "linkedin": "Chennai, Tamil Nadu, India",
+      "country": "india"
+    },
+    {
+      "location": "Bengaluru",
+      "linkedin": "Bengaluru, Karnataka, India",
+      "country": "india"
+    },
+    {
+      "location": "Hyderabad",
+      "linkedin": "Hyderabad, Telangana, India",
+      "country": "india"
+    },
+    {
+      "location": "Mumbai",
+      "linkedin": "Mumbai, Maharashtra, India",
+      "country": "india"
+    },
+    {
+      "location": "Pune",
+      "linkedin": "Pune, Maharashtra, India",
+      "country": "india"
+    },
+    {
+      "location": "Gurugram",
+      "linkedin": "Gurugram, Haryana, India",
+      "country": "india"
+    }
   ],
   "terms": [
     "software engineer",
@@ -27,6 +61,30 @@
     "HR recruiter"
   ],
   "remote": [
-    { "term": "software engineer", "location": "India", "country": "india" }
-  ]
+    {
+      "term": "software engineer",
+      "location": "India",
+      "country": "india"
+    }
+  ],
+  "retry_waits": {
+    "linkedin": [
+      45,
+      120
+    ],
+    "naukri": [
+      30,
+      90
+    ],
+    "indeed": [
+      30,
+      90
+    ],
+    "glassdoor": [
+      30,
+      90
+    ]
+  },
+  "give_up_after": 4,
+  "keep_days": 14
 }

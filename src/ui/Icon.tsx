@@ -15,6 +15,10 @@ const PATHS = {
   print: 'M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7v-6Z',
   refresh: 'M20 11a8 8 0 1 0-2.3 6.1M20 5v6h-6',
   upload: 'M12 16V5m0 0L8 9m4-4 4 4M5 20h14',
+  briefcase: 'M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8ZM9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8M4 13h16',
+  building: 'M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 10h3a1 1 0 0 1 1 1v10M3 21h18M9 8h2M9 12h2M9 16h2',
+  board: 'M4 5h4v14H4V5ZM10 5h4v9h-4V5ZM16 5h4v6h-4V5Z',
+  doc: 'M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM14 3v5h5M9 13h6M9 17h6',
 } as const;
 
 export type IconName = keyof typeof PATHS;
